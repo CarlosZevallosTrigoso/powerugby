@@ -63,6 +63,7 @@ const EJ = FILAS.map((f, i) => {
     bloque: f[0],
     nombre: f[1],
     como: f[2],
+    pasos: PASOS[i],
     efecto: f[3],
     dosis: f[4],
     nivel: f[5],
@@ -416,8 +417,10 @@ function htmlAvisos(avisos, vacio) {
 
 function htmlFicha(e) {
   return `<div class="ficha">
-    <p><b>Cómo se hace.</b> ${esc(e.como)}</p>
-    <p><b>Efecto.</b> ${esc(e.efecto)}</p>
+    <p><b>Posición inicial.</b> ${esc(e.pasos[0])}</p>
+    <p><b>Movimiento.</b> ${esc(e.pasos[1])}</p>
+    <p><b>Clave.</b> ${esc(e.pasos[2])}</p>
+    <p><b>Para qué sirve.</b> ${esc(e.efecto)}</p>
     <p class="meta">Dosis orientativa: ${esc(e.dosis)} · Nivel ${e.nivel} · Impacto ${IMPACTOS[e.impacto].toLowerCase()}${e.material.length ? " · " + esc(e.material.join(", ")) : ""}</p>
   </div>`;
 }
@@ -528,7 +531,7 @@ function vistaEnciclopedia() {
       (f.nivel === "" || e.nivel === Number(f.nivel) + 1) &&
       (f.impacto === "" || e.impacto === Number(f.impacto)) &&
       (f.material === "" || (f.material === "0" ? e.material.length === 0 : e.material.includes(MATERIALES[Number(f.material) - 1]))) &&
-      (!txt || (e.nombre + " " + e.como + " " + e.efecto).toLowerCase().includes(txt))
+      (!txt || (e.nombre + " " + e.pasos.join(" ") + " " + e.efecto).toLowerCase().includes(txt))
   );
   let h = `<section class="panel">
     <div class="fila-titulo"><h2>Enciclopedia</h2><span class="meta" id="cuenta">${res.length} de ${EJ.length} ejercicios</span></div>
@@ -630,11 +633,11 @@ function hojaHTML() {
         ({ s, i, ev }) => `<section>
       <h2>Sesión ${i + 1} · ${DIAS[s.dia]} · ${ENFASIS[s.enfasis]}</h2>
       <p class="meta">${Math.round(ev.min)} minutos aproximados · ${ev.saltos} saltos · ${s.items.length} ejercicios</p>
-      <table><thead><tr><th>N.º</th><th>Bloque</th><th>Ejercicio</th><th>Dosis</th><th>Cómo se hace</th></tr></thead><tbody>
+      <table><thead><tr><th>N.º</th><th>Ejercicio</th><th>Dosis</th><th>Cómo se hace</th></tr></thead><tbody>
       ${s.items
         .map((it, k) => {
           const e = porId(it.id);
-          return `<tr><td>${k + 1}</td><td>${BLOQUES[e.bloque]}</td><td><b>${esc(e.nombre)}</b></td><td>${esc(textoDosis(e, it.series))}</td><td>${esc(e.como)}</td></tr>`;
+          return `<tr><td>${k + 1}</td><td><b>${esc(e.nombre)}</b><br><span class="bl">${BLOQUES[e.bloque]}</span></td><td>${esc(textoDosis(e, it.series))}</td><td>${esc(e.pasos[0])} ${esc(e.pasos[1])} <i>${esc(e.pasos[2])}</i></td></tr>`;
         })
         .join("")}
       </tbody></table></section>`
