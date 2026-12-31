@@ -440,6 +440,8 @@ function vistaSemana() {
     <div class="fila-titulo"><h2>Semana</h2>
       <div class="acciones">
         <button data-accion="generar-semana" class="principal">Generar semana</button>
+        <button data-accion="pdf">PDF para imprimir</button>
+        <button data-accion="jpg">Imagen JPG</button>
         <button data-accion="copiar">Copiar como texto</button>
       </div>
     </div>`;
@@ -613,6 +615,135 @@ function semanaComoTexto() {
     .join("\n\n");
 }
 
+/* ---------- Exportar ---------- */
+
+function sesionesConDatos() {
+  return S.semana.map((s, i) => ({ s, i, ev: evaluarSesion(s) })).filter((x) => x.s.items.length);
+}
+
+// Hoja para imprimir o guardar como PDF desde el diálogo de impresión.
+function hojaHTML() {
+  return (
+    `<h1>Powerugby: semana de entrenamiento</h1>` +
+    sesionesConDatos()
+      .map(
+        ({ s, i, ev }) => `<section>
+      <h2>Sesión ${i + 1} · ${DIAS[s.dia]} · ${ENFASIS[s.enfasis]}</h2>
+      <p class="meta">${Math.round(ev.min)} minutos aproximados · ${ev.saltos} saltos · ${s.items.length} ejercicios</p>
+      <table><thead><tr><th>N.º</th><th>Bloque</th><th>Ejercicio</th><th>Dosis</th><th>Cómo se hace</th></tr></thead><tbody>
+      ${s.items
+        .map((it, k) => {
+          const e = porId(it.id);
+          return `<tr><td>${k + 1}</td><td>${BLOQUES[e.bloque]}</td><td><b>${esc(e.nombre)}</b></td><td>${esc(textoDosis(e, it.series))}</td><td>${esc(e.como)}</td></tr>`;
+        })
+        .join("")}
+      </tbody></table></section>`
+      )
+      .join("")
+  );
+}
+
+// Imagen JPG de la semana, dibujada en un lienzo vertical pensado para el teléfono.
+function exportarJPG() {
+  const W = 1080;
+  const M = 56;
+  const FUENTE = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  const lienzo = document.createElement("canvas");
+  const c = lienzo.getContext("2d");
+  const partir = (texto, ancho) => {
+    const lineas = [];
+    let actual = "";
+    texto.split(" ").forEach((p) => {
+      const prueba = actual ? actual + " " + p : p;
+      if (c.measureText(prueba).width > ancho && actual) {
+        lineas.push(actual);
+        actual = p;
+      } else {
+        actual = prueba;
+      }
+    });
+    if (actual) lineas.push(actual);
+    return lineas;
+  };
+  // Se recorre dos veces: la primera mide el alto y la segunda dibuja.
+  const trazar = (dibujar) => {
+    let y = M;
+    const texto = (t, x, tam, color, peso, alinear) => {
+      if (!dibujar) return;
+      c.font = `${peso || 400} ${tam}px ${FUENTE}`;
+      c.fillStyle = color;
+      c.textAlign = alinear || "left";
+      c.textBaseline = "top";
+      c.fillText(t, x, y);
+    };
+    texto("Powerugby", M, 54, "#14532d", 700);
+    y += 70;
+    texto("Semana de entrenamiento: potencia y velocidad", M, 28, "#5b6663");
+    y += 60;
+    sesionesConDatos().forEach(({ s, i, ev }) => {
+      if (dibujar) {
+        c.fillStyle = "#14532d";
+        c.fillRect(M, y, W - 2 * M, 64);
+      }
+      y += 14;
+      texto(`Sesión ${i + 1} · ${DIAS[s.dia]}`, M + 20, 32, "#ffffff", 700);
+      texto(`${Math.round(ev.min)} min · ${ev.saltos} saltos`, W - M - 20, 26, "#ffffff", 400, "right");
+      y += 62;
+      texto(ENFASIS[s.enfasis], M, 26, "#5b6663");
+      y += 44;
+      let bloque = -1;
+      s.items.forEach((it, k) => {
+        const e = porId(it.id);
+        if (e.bloque !== bloque) {
+          bloque = e.bloque;
+          y += 10;
+          texto(BLOQUES[bloque].toUpperCase(), M, 20, "#14532d", 700);
+          y += 32;
+        }
+        const dosis = textoDosis(e, it.series);
+        c.font = `400 26px ${FUENTE}`;
+        const anchoDosis = c.measureText(dosis).width;
+        c.font = `400 28px ${FUENTE}`;
+        const lineas = partir(`${k + 1}. ${e.nombre}`, W - 2 * M - anchoDosis - 30);
+        texto(dosis, W - M, 26, "#1c2321", 600, "right");
+        lineas.forEach((l) => {
+          texto(l, M, 28, "#1c2321");
+          y += 38;
+        });
+        if (dibujar) {
+          c.fillStyle = "#dde1dc";
+          c.fillRect(M, y + 2, W - 2 * M, 1);
+        }
+        y += 10;
+      });
+      y += 40;
+    });
+    return y + M - 40;
+  };
+  lienzo.width = W;
+  lienzo.height = 10;
+  const alto = trazar(false);
+  lienzo.height = alto;
+  c.fillStyle = "#ffffff";
+  c.fillRect(0, 0, W, alto);
+  trazar(true);
+  lienzo.toBlob(
+    (blob) => {
+      if (!blob) return aviso("No se pudo crear la imagen.");
+      const enlace = document.createElement("a");
+      enlace.href = URL.createObjectURL(blob);
+      enlace.download = "powerugby-semana.jpg";
+      document.body.appendChild(enlace);
+      enlace.click();
+      enlace.remove();
+      setTimeout(() => URL.revokeObjectURL(enlace.href), 2000);
+      aviso("Imagen descargada.");
+    },
+    "image/jpeg",
+    0.92
+  );
+}
+
 /* ---------- Eventos ---------- */
 
 document.addEventListener("click", (ev) => {
@@ -688,6 +819,15 @@ document.addEventListener("click", (ev) => {
       () => aviso("Semana copiada."),
       () => aviso("No se pudo copiar en este navegador.")
     );
+    return;
+  } else if (a === "pdf") {
+    if (!S.semana.some((x) => x.items.length)) return aviso("No hay sesiones que exportar.");
+    $("#hoja").innerHTML = hojaHTML();
+    window.print();
+    return;
+  } else if (a === "jpg") {
+    if (!S.semana.some((x) => x.items.length)) return aviso("No hay sesiones que exportar.");
+    exportarJPG();
     return;
   } else if (a === "reiniciar") {
     if (!confirm("Se borran las sesiones y los ajustes guardados. ¿Continuar?")) return;

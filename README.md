@@ -6,6 +6,8 @@ Enciclopedia de ejercicios de potencia y velocidad tomados de la preparación f�
 - **Semana.** De una a cuatro sesiones. Cada una se genera sola según el énfasis elegido o se arma a mano, y se pueden cambiar series, orden y ejercicios.
 - **Evaluación.** Por sesión: minutos estimados, número de saltos, impacto alto, nivel, material y orden. Entre sesiones: días de descanso, reparto de saltos, bloques que faltan en la semana, series de fuerza y variedad.
 
+Desde la pestaña Semana se exporta a PDF (por el diálogo de impresión) o a imagen JPG.
+
 Es una página estática sin dependencias. Se abre `index.html` en el navegador o se publica con GitHub Pages. Los datos se guardan en el navegador (`localStorage`).
 
 Archivos: `data.js` contiene los ejercicios; `app.js`, la lógica; `styles.css`, el estilo.

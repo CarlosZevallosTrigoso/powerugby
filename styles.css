@@ -195,3 +195,22 @@ label { font-size: 0.9rem; color: var(--suave); display: inline-flex; align-item
   .dosis { justify-self: start; }
   .resumen th, .resumen td { padding: 6px 4px; }
 }
+
+/* Hoja de impresión: solo se ve al imprimir o guardar como PDF. */
+#hoja { display: none; }
+@media print {
+  @page { size: A4; margin: 14mm; }
+  header, main, #toast { display: none !important; }
+  body { background: #fff; color: #000; font-size: 10.5pt; }
+  #hoja { display: block; }
+  #hoja h1 { font-size: 15pt; color: #14532d; margin: 0 0 8pt; }
+  #hoja section { margin-bottom: 14pt; }
+  #hoja section + section { break-before: page; }
+  #hoja h2 { font-size: 12pt; margin: 0; }
+  #hoja .meta { color: #444; font-size: 9.5pt; margin: 2pt 0 6pt; }
+  #hoja table { width: 100%; border-collapse: collapse; }
+  #hoja th, #hoja td { border: 0.5pt solid #999; padding: 2.5pt 5pt; text-align: left; vertical-align: top; font-size: 9pt; }
+  #hoja th { background: #e6f0e9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #hoja td:nth-child(4) { white-space: nowrap; }
+  #hoja tr { break-inside: avoid; }
+}
