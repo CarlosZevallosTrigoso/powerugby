@@ -302,7 +302,7 @@ function evaluarSemana() {
 
 /* ---------- Generador ---------- */
 
-const PLANTILLAS = [
+const ESQUEMAS = [
   [[B.COO, 1], [B.S2, 2], [B.ARR, 2], [B.BAL, 1], [B.FUE, 2], [B.TRO, 1], [B.CIR, 1]],
   [[B.COO, 1], [B.S1, 2], [B.FRE, 2], [B.BAL, 1], [B.FUE, 2], [B.TRO, 1], [B.CIR, 1]],
   [[B.COO, 2], [B.S2, 1], [B.S1, 1], [B.ARR, 1], [B.BAL, 1], [B.FUE, 2], [B.TRO, 1], [B.CIR, 2]],
@@ -330,7 +330,7 @@ function generarSesion(s, usados) {
   const lim = limites(perfil());
   let items = [];
   CALENTAMIENTO.forEach((id) => items.push({ id, series: porId(id).seriesBase }));
-  PLANTILLAS[s.enfasis].forEach(([b, n]) => {
+  ESQUEMAS[s.enfasis].forEach(([b, n]) => {
     elegir(b, n, usados).forEach((e) => items.push({ id: e.id, series: e.seriesBase }));
   });
   ESTIRAMIENTOS.filter((id) => tieneMaterial(porId(id))).forEach((id) => items.push({ id, series: 1 }));
@@ -381,6 +381,20 @@ function generarSesion(s, usados) {
     paso();
   }
   s.items = items;
+}
+
+function cargarPlantilla(s, n) {
+  const p = PLANTILLAS_SESION[n];
+  s.enfasis = p.enfasis;
+  s.items = p.items.map(([id, series]) => ({ id, series }));
+}
+
+function cargarSemana(n) {
+  S.semana = PLANTILLAS_SEMANA[n].sesiones.map(([p, dia]) => {
+    const s = { dia, enfasis: 0, items: [] };
+    cargarPlantilla(s, p);
+    return s;
+  });
 }
 
 function generarSemana() {
@@ -448,6 +462,9 @@ function vistaSemana() {
         <button data-accion="copiar">Copiar como texto</button>
       </div>
     </div>`;
+  h += `<div class="controles">
+    <label>Plantilla de semana <select data-cambio="plantilla-semana">${opciones(PLANTILLAS_SEMANA.map((p) => p.nombre), "", "Elegir…")}</select></label>
+  </div>`;
   if (hay) {
     h += `<table class="resumen"><thead><tr><th>Sesión</th><th>Día</th><th>Minutos</th><th>Saltos</th><th>Impacto alto</th></tr></thead><tbody>`;
     sem.sesiones.forEach((x) => {
@@ -457,7 +474,7 @@ function vistaSemana() {
     h += `<h3>Evaluación entre sesiones</h3>`;
     h += htmlAvisos(sem.avisos, graves ? "Entre sesiones no hay conflictos; revisa los avisos de cada sesión." : "La semana está equilibrada: descansos, reparto y cobertura correctos.");
   } else {
-    h += `<p class="vacio">Todavía no hay sesiones. Pulsa «Generar semana» para una propuesta, o añade ejercicios desde la enciclopedia.</p>`;
+    h += `<p class="vacio">Todavía no hay sesiones. Elige una plantilla de semana, pulsa «Generar semana» para una propuesta al azar, o añade ejercicios desde la enciclopedia.</p>`;
   }
   h += `</section>`;
 
@@ -475,6 +492,7 @@ function vistaSemana() {
       <div class="controles">
         <label>Día <select data-cambio="dia" data-s="${i}">${opciones(DIAS, s.dia)}</select></label>
         <label>Énfasis <select data-cambio="enfasis" data-s="${i}">${opciones(ENFASIS, s.enfasis)}</select></label>
+        <label>Plantilla <select data-cambio="plantilla" data-s="${i}">${opciones(PLANTILLAS_SESION.map((p) => p.nombre), "", "Cargar…")}</select></label>
       </div>`;
     if (s.items.length) {
       h += `<div class="chips">
@@ -844,7 +862,20 @@ document.addEventListener("change", (ev) => {
   const t = ev.target;
   if (t.dataset.cambio) {
     const c = t.dataset.cambio;
-    if (c === "perfil") S.perfilActivo = Number(t.value);
+    if (c === "plantilla-semana" || c === "plantilla") {
+      if (t.value === "") return;
+      const n = Number(t.value);
+      if (c === "plantilla-semana") {
+        if (S.semana.some((x) => x.items.length) && !confirm("Se reemplazan las sesiones actuales. ¿Continuar?")) return pintar();
+        cargarSemana(n);
+      } else {
+        const s = S.semana[Number(t.dataset.s)];
+        if (s.items.length && !confirm("Se reemplazan los ejercicios de esta sesión. ¿Continuar?")) return pintar();
+        cargarPlantilla(s, n);
+        aviso(PLANTILLAS_SESION[n].nota);
+      }
+      S.abiertos = {};
+    } else if (c === "perfil") S.perfilActivo = Number(t.value);
     else if (c === "tope") S.tope = Number(t.value);
     else S.semana[Number(t.dataset.s)][c] = Number(t.value);
     pintar();
