@@ -110,6 +110,7 @@ function estadoInicial() {
       { nombre: "Persona 2", nivel: 1, bajo: true },
     ],
     tope: 40,
+    balonMax: 1,
     material: MATERIALES.slice(),
     semana: [
       { dia: 0, enfasis: 0, items: [] },
@@ -148,6 +149,9 @@ function limites(p) {
   return { ok: Math.round(l.ok * f), max: Math.round(l.max * f), altos: Math.max(1, Math.floor(l.altos * f)) };
 }
 const tieneMaterial = (e) => e.material.every((m) => S.material.includes(m));
+const BALON = "Balón medicinal";
+const usaBalon = (s) => s.items.some((it) => porId(it.id).material.includes(BALON));
+const plantillaConBalon = (p) => p.items.some(([id]) => porId(id).material.includes(BALON));
 
 /* ---------- Evaluación ---------- */
 
@@ -267,10 +271,15 @@ function evaluarSemana() {
     }
   }
 
+  // Sesiones que necesitan balón
+  const conBalon = sesiones.filter((x) => usaBalon(x.s));
+  if (conBalon.length > S.balonMax) {
+    avisos.push(["ambar", `El balón hace falta en ${conBalon.length} sesiones (${lista(conBalon.map((x) => String(x.i + 1)))}) y el máximo elegido es ${S.balonMax} por semana.`]);
+  }
+
   // Cobertura de la semana
   const presentes = new Set(sesiones.flatMap((x) => x.s.items.map((it) => porId(it.id).bloque)));
   const necesarios = [B.COO, B.S2, B.S1, B.ARR, B.FRE, B.FUE, B.TRO, B.CIR];
-  if (S.material.includes("Balón medicinal")) necesarios.push(B.BAL);
   const faltan = necesarios.filter((b) => !presentes.has(b)).map((b) => BLOQUES[b].toLowerCase());
   if (faltan.length) {
     avisos.push(["info", `En toda la semana no aparece: ${lista(faltan)}.`]);
@@ -310,9 +319,9 @@ const ESQUEMAS = [
 const CALENTAMIENTO = [1, 2, 4, 8, 9];
 const ESTIRAMIENTOS = [110, 111, 112, 113];
 
-function elegir(bloque, n, usados) {
+function elegir(bloque, n, usados, sinBalon) {
   const p = perfil();
-  let cand = EJ.filter((e) => e.bloque === bloque && e.nivel <= p.nivel && tieneMaterial(e));
+  let cand = EJ.filter((e) => e.bloque === bloque && e.nivel <= p.nivel && tieneMaterial(e) && !(sinBalon && e.material.includes(BALON)));
   if (p.bajo) {
     const suaves = cand.filter((e) => e.impacto < 2);
     if (suaves.length) cand = suaves;
@@ -326,12 +335,12 @@ function elegir(bloque, n, usados) {
   return out;
 }
 
-function generarSesion(s, usados) {
+function generarSesion(s, usados, sinBalon) {
   const lim = limites(perfil());
   let items = [];
   CALENTAMIENTO.forEach((id) => items.push({ id, series: porId(id).seriesBase }));
   ESQUEMAS[s.enfasis].forEach(([b, n]) => {
-    elegir(b, n, usados).forEach((e) => items.push({ id: e.id, series: e.seriesBase }));
+    elegir(b, n, usados, sinBalon).forEach((e) => items.push({ id: e.id, series: e.seriesBase }));
   });
   ESTIRAMIENTOS.filter((id) => tieneMaterial(porId(id))).forEach((id) => items.push({ id, series: 1 }));
 
@@ -400,9 +409,10 @@ function cargarSemana(n) {
 function generarSemana() {
   const usados = new Set();
   const libres = [0, 1, 2];
+  // El balón solo entra en las últimas sesiones, hasta el máximo elegido en Ajustes.
   S.semana.forEach((s, i) => {
     s.enfasis = libres[i % 3];
-    generarSesion(s, usados);
+    generarSesion(s, usados, i < S.semana.length - S.balonMax);
   });
 }
 
@@ -463,14 +473,14 @@ function vistaSemana() {
       </div>
     </div>`;
   h += `<div class="controles">
-    <label>Plantilla de semana <select data-cambio="plantilla-semana">${opciones(PLANTILLAS_SEMANA.map((p) => p.nombre), "", "Elegir…")}</select></label>
+    <label>Plantilla de semana <select data-cambio="plantilla-semana">${opciones(PLANTILLAS_SEMANA.map((p) => { const n = p.sesiones.filter(([i]) => plantillaConBalon(PLANTILLAS_SESION[i])).length; return `${p.nombre} · ${n ? n + " con balón" : "sin balón"}`; }), "", "Elegir…")}</select></label>
   </div>`;
   if (hay) {
-    h += `<table class="resumen"><thead><tr><th>Sesión</th><th>Día</th><th>Minutos</th><th>Saltos</th><th>Impacto alto</th></tr></thead><tbody>`;
+    h += `<table class="resumen"><thead><tr><th>Sesión</th><th>Día</th><th>Minutos</th><th>Saltos</th><th>Impacto alto</th><th>Balón</th></tr></thead><tbody>`;
     sem.sesiones.forEach((x) => {
-      h += `<tr><td>${x.i + 1}</td><td>${DIAS[x.s.dia]}</td><td class="${x.ev.estadoMin}">${Math.round(x.ev.min)}</td><td class="${x.ev.estadoSaltos}">${x.ev.saltos}</td><td>${x.ev.altos}</td></tr>`;
+      h += `<tr><td>${x.i + 1}</td><td>${DIAS[x.s.dia]}</td><td class="${x.ev.estadoMin}">${Math.round(x.ev.min)}</td><td class="${x.ev.estadoSaltos}">${x.ev.saltos}</td><td>${x.ev.altos}</td><td>${usaBalon(x.s) ? "Sí" : "No"}</td></tr>`;
     });
-    h += `<tr class="total"><td colspan="2">Total</td><td>${Math.round(sem.sesiones.reduce((a, x) => a + x.ev.min, 0))}</td><td>${sem.total}</td><td>${sem.sesiones.reduce((a, x) => a + x.ev.altos, 0)}</td></tr></tbody></table>`;
+    h += `<tr class="total"><td colspan="2">Total</td><td>${Math.round(sem.sesiones.reduce((a, x) => a + x.ev.min, 0))}</td><td>${sem.total}</td><td>${sem.sesiones.reduce((a, x) => a + x.ev.altos, 0)}</td><td>${sem.sesiones.filter((x) => usaBalon(x.s)).length}</td></tr></tbody></table>`;
     h += `<h3>Evaluación entre sesiones</h3>`;
     h += htmlAvisos(sem.avisos, graves ? "Entre sesiones no hay conflictos; revisa los avisos de cada sesión." : "La semana está equilibrada: descansos, reparto y cobertura correctos.");
   } else {
@@ -492,7 +502,7 @@ function vistaSemana() {
       <div class="controles">
         <label>Día <select data-cambio="dia" data-s="${i}">${opciones(DIAS, s.dia)}</select></label>
         <label>Énfasis <select data-cambio="enfasis" data-s="${i}">${opciones(ENFASIS, s.enfasis)}</select></label>
-        <label>Plantilla <select data-cambio="plantilla" data-s="${i}">${opciones(PLANTILLAS_SESION.map((p) => p.nombre), "", "Cargar…")}</select></label>
+        <label>Plantilla <select data-cambio="plantilla" data-s="${i}">${opciones(PLANTILLAS_SESION.map((p) => p.nombre + (plantillaConBalon(p) ? " · con balón" : "")), "", "Cargar…")}</select></label>
       </div>`;
     if (s.items.length) {
       h += `<div class="chips">
@@ -500,6 +510,7 @@ function vistaSemana() {
         <span class="chip ${ev.estadoSaltos}">${ev.saltos} saltos</span>
         <span class="chip">${ev.altos} de impacto alto</span>
         <span class="chip">${s.items.length} ejercicios</span>
+        <span class="chip">${usaBalon(s) ? "con balón" : "sin balón"}</span>
       </div>`;
       h += htmlAvisos(ev.avisos, "Sesión dentro de los límites y en buen orden.");
       h += `<ol class="items">`;
@@ -593,6 +604,7 @@ function vistaAjustes() {
   h += `</section>
   <section class="panel"><h2>Sesión</h2>
     <label>Tope de minutos por sesión <select data-cambio="tope">${[30, 35, 40, 45].map((m) => `<option ${m === S.tope ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+    <label>Sesiones con balón por semana, como máximo <select data-cambio="balonMax">${[0, 1, 2, 3, 4].map((m) => `<option ${m === S.balonMax ? "selected" : ""}>${m}</option>`).join("")}</select></label>
     <h3>Material disponible</h3>
     <div class="checks">${MATERIALES.map((m, i) => `<label class="check"><input type="checkbox" data-material="${i}" ${S.material.includes(m) ? "checked" : ""}> ${m}</label>`).join("")}</div>
   </section>
@@ -786,7 +798,8 @@ document.addEventListener("click", (ev) => {
     S.abiertos = {};
   } else if (a === "generar") {
     const usados = new Set(S.semana.filter((x) => x !== s).flatMap((x) => x.items.map((it) => it.id)));
-    generarSesion(s, usados);
+    const otrasConBalon = S.semana.filter((x) => x !== s && usaBalon(x)).length;
+    generarSesion(s, usados, otrasConBalon >= S.balonMax);
     S.abiertos = {};
   } else if (a === "vaciar") {
     s.items = [];
@@ -818,7 +831,9 @@ document.addEventListener("click", (ev) => {
   } else if (a === "cambiar") {
     const actual = porId(s.items[k].id);
     const enUso = new Set(S.semana.flatMap((x) => x.items.map((it) => it.id)));
-    const nuevo = elegir(actual.bloque, 1, enUso)[0];
+    const otras = S.semana.filter((x) => x !== s && usaBalon(x)).length;
+    const yaUsa = s.items.some((it, j) => j !== k && porId(it.id).material.includes(BALON));
+    const nuevo = elegir(actual.bloque, 1, enUso, !yaUsa && otras >= S.balonMax)[0];
     if (nuevo && nuevo.id !== actual.id) {
       s.items[k] = { id: nuevo.id, series: nuevo.seriesBase };
     } else {
@@ -876,7 +891,7 @@ document.addEventListener("change", (ev) => {
       }
       S.abiertos = {};
     } else if (c === "perfil") S.perfilActivo = Number(t.value);
-    else if (c === "tope") S.tope = Number(t.value);
+    else if (c === "tope" || c === "balonMax") S[c] = Number(t.value);
     else S.semana[Number(t.dataset.s)][c] = Number(t.value);
     pintar();
   } else if (t.dataset.perfil) {

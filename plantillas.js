@@ -10,7 +10,7 @@ const PLANTILLAS_SESION = [
     nombre: "Inicio B: una pierna y frenado",
     nota: "Nivel 1. Equilibrio, saltos laterales con pausa y frenar con la cadera baja.",
     enfasis: 1,
-    items: [[1, 1], [2, 1], [3, 1], [8, 2], [9, 1], [13, 4], [35, 2], [36, 2], [55, 5], [57, 3], [76, 2], [77, 2], [87, 2], [97, 2], [110, 1], [113, 1], [114, 1]],
+    items: [[1, 1], [2, 1], [3, 1], [8, 2], [9, 1], [13, 4], [35, 2], [36, 2], [55, 5], [57, 2], [76, 2], [77, 2], [87, 2], [96, 2], [110, 1], [113, 1], [114, 1]],
   },
   {
     nombre: "Inicio C: coordinación y balón",
@@ -22,7 +22,7 @@ const PLANTILLAS_SESION = [
     nombre: "Potencia A: salto máximo y arranque",
     nota: "Nivel 2. Saltos a máxima intención y salidas desde el suelo.",
     enfasis: 0,
-    items: [[1, 1], [2, 1], [4, 1], [8, 2], [9, 1], [12, 3], [24, 3], [25, 3], [50, 3], [53, 3], [67, 3], [75, 2], [83, 2], [90, 2], [98, 2], [110, 1], [111, 1], [112, 1]],
+    items: [[1, 1], [2, 1], [4, 1], [8, 2], [9, 1], [12, 3], [24, 3], [25, 3], [50, 3], [53, 3], [51, 2], [75, 2], [83, 2], [90, 2], [95, 2], [110, 1], [111, 1], [112, 1]],
   },
   {
     nombre: "Potencia B: lateral y cambio de dirección",
@@ -48,6 +48,12 @@ const PLANTILLAS_SESION = [
     enfasis: 2,
     items: [[1, 1], [2, 1], [4, 1], [7, 1], [18, 3], [65, 3], [66, 3], [67, 3], [68, 3], [74, 3], [76, 2], [88, 2], [97, 2], [111, 1], [112, 1], [114, 1]],
   },
+  {
+    nombre: "Bajo impacto",
+    nota: "Nivel 1. Aterrizajes, equilibrio y fuerza, casi sin saltos.",
+    enfasis: 0,
+    items: [[1, 1], [2, 1], [4, 1], [7, 1], [10, 3], [13, 3], [21, 2], [34, 2], [46, 4], [55, 4], [74, 2], [78, 2], [88, 2], [96, 2], [110, 1], [111, 1], [112, 1]],
+  },
 ];
 
 // Cada sesión va como [posición en PLANTILLAS_SESION, día (0 lunes ... 6 domingo)].
@@ -56,6 +62,6 @@ const PLANTILLAS_SEMANA = [
   { nombre: "Inicio, 2 sesiones", sesiones: [[0, 1], [1, 4]] },
   { nombre: "Potencia, 3 sesiones", sesiones: [[3, 0], [4, 2], [2, 4]] },
   { nombre: "Potencia, 2 sesiones", sesiones: [[3, 1], [4, 4]] },
-  { nombre: "Bajo impacto, 3 sesiones", sesiones: [[7, 0], [2, 2], [6, 4]] },
+  { nombre: "Bajo impacto, 3 sesiones", sesiones: [[8, 0], [7, 2], [5, 4]] },
   { nombre: "En pareja, 2 sesiones", sesiones: [[6, 1], [0, 4]] },
 ];
