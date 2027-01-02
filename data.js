@@ -43,7 +43,7 @@ const FILAS = [
   [1, "Pies rápidos y giro de cadera", "Pies rápidos en el sitio; a la señal, girar la cadera 90 grados y volver sin mover los hombros.", "Separa el movimiento de la cadera del de los hombros, base del cambio de dirección.", "3 × 8 segundos", 2, 0, ""],
 
   [2, "Caída y bloqueo", "De puntas con los brazos arriba, caer rápido a media sentadilla y quedarse quieta.", "Enseña la posición de aterrizaje antes de saltar de verdad.", "2 × 5", 1, 0, ""],
-  [2, "Salto vertical con aterrizaje sostenido", "Saltar a media altura y aterrizar suave, rodillas alineadas con los pies, sosteniendo 2 segundos.", "Aprende a absorber el impacto y cuida las rodillas.", "3 × 5", 1, 1, ""],
+  [2, "Salto con los dos pies", "Saltar a media altura y aterrizar suave, rodillas alineadas con los pies, sosteniendo 2 segundos.", "Aprende a absorber el impacto y cuida las rodillas.", "3 × 5", 1, 1, ""],
   [2, "Rebotes de tobillo", "Rebotes cortos y rápidos con las piernas casi rectas, mínimo tiempo en el suelo.", "Rigidez elástica del tobillo: menos tiempo de contacto con el suelo.", "3 × 10", 1, 1, ""],
   [2, "Salto vertical máximo", "Bajar rápido, saltar lo más alto posible con ayuda de los brazos y aterrizar suave.", "Potencia vertical de piernas.", "3 × 4", 2, 2, ""],
   [2, "Salto largo con aterrizaje fijo", "Saltar hacia adelante y clavar la caída sin dar pasos.", "Potencia horizontal, la que más se traslada al arranque.", "3 × 4", 2, 2, ""],
@@ -59,7 +59,7 @@ const FILAS = [
   [3, "Equilibrio con alcance", "Sobre una pierna, tocar con la otra tres puntos lejanos: adelante, al lado y atrás.", "Equilibrio y estabilidad de tobillo, rodilla y cadera.", "2 × 4 por pierna", 1, 0, ""],
   [3, "Salto a dos piernas con caída a una", "Saltar con las dos y aterrizar sobre una, sosteniendo 2 segundos.", "Enseña a aterrizar sobre una pierna, como ocurre al correr.", "2 × 4 por pierna", 1, 1, ""],
   [3, "Patinador con pausa", "Salto lateral de una pierna a la otra, sosteniendo 2 segundos cada aterrizaje.", "Potencia lateral y estabilidad de rodilla y cadera.", "3 × 5 por lado", 1, 1, ""],
-  [3, "Salto lateral sobre línea", "A dos piernas, saltar de un lado a otro de una línea lo más rápido posible.", "Rapidez lateral de pies y tobillos elásticos.", "3 × 8 segundos", 1, 1, "Marcas"],
+  [3, "Saltos laterales sobre una línea", "A dos piernas, saltar de un lado a otro de una línea lo más rápido posible.", "Rapidez lateral de pies y tobillos elásticos.", "3 × 8 segundos", 1, 1, "Marcas"],
   [3, "Rebotes a una pierna", "Rebotes cortos en el sitio sobre una pierna.", "Rigidez elástica del tobillo en apoyo único.", "2 × 8 por pierna", 2, 1, ""],
   [3, "Patinador continuo", "Saltos laterales de pierna a pierna sin pausa, buscando distancia.", "Potencia lateral continua, útil para el cambio de dirección.", "3 × 6 por lado", 2, 2, ""],
   [3, "Salto adelante a una pierna", "Saltar hacia adelante y caer sobre la misma pierna, fijando el aterrizaje.", "Potencia y control en una pierna; corrige diferencias entre lados.", "3 × 4 por pierna", 2, 2, ""],
@@ -103,7 +103,7 @@ const FILAS = [
   [7, "Sentadilla", "Bajar con la espalda larga y subir con fuerza. Con el balón al pecho si lo hay.", "Fuerza general de piernas y glúteos.", "3 × 10", 1, 0, ""],
   [7, "Sentadilla con pausa", "Igual, deteniéndose 3 segundos abajo.", "Fuerza en la parte baja de la sentadilla y control.", "3 × 6", 1, 0, ""],
   [7, "Zancada hacia atrás", "Paso atrás, bajar la rodilla cerca del suelo y volver.", "Fuerza de cada pierna por separado y equilibrio.", "3 × 8 por pierna", 1, 0, ""],
-  [7, "Zancada lateral", "Paso amplio al lado, cadera atrás sobre esa pierna, la otra recta.", "Fuerza de aductores y glúteos para moverse de lado.", "3 × 8 por lado", 1, 0, ""],
+  [7, "Sentadilla lateral", "Paso amplio al lado, cadera atrás sobre esa pierna, la otra recta.", "Fuerza de aductores y glúteos para moverse de lado.", "3 × 8 por lado", 1, 0, ""],
   [7, "Puente de glúteo a una pierna", "Boca arriba, una pierna estirada; subir la cadera con la otra.", "Fuerza de glúteo e isquiotibiales en una pierna.", "3 × 10 por pierna", 1, 0, ""],
   [7, "Sentadilla isométrica contra el árbol", "Espalda apoyada, rodillas a 90 grados; sostener.", "Resistencia de cuádriceps sin movimiento de la rodilla.", "3 × 30 segundos", 1, 0, "Árbol o pared"],
   [7, "Elevación de talones a una pierna", "De pie sobre una pierna, con apoyo de una mano; subir y bajar lento.", "Fuerza de pantorrillas, clave para saltar y correr.", "3 × 12 por pierna", 1, 0, ""],
@@ -148,6 +148,13 @@ const FILAS = [
   [11, "Aductores", "Sentada con las plantas de los pies juntas, rodillas hacia el suelo.", "Suelta la cara interna de los muslos.", "30 segundos", 1, 0, ""],
   [11, "Espalda en postura del niño", "De rodillas, sentarse sobre los talones y estirar los brazos adelante.", "Relaja la espalda baja.", "30 segundos", 1, 0, ""],
   [11, "Pecho y hombros", "Manos entrelazadas atrás, abrir el pecho y subir los brazos.", "Abre el pecho y relaja los hombros.", "30 segundos", 1, 0, ""],
+
+  // Ejercicios simples añadidos para las baterías (van al final para no cambiar la numeración).
+  [0, "Patada hacia adelante", "De pie, lanzar una pierna recta hacia adelante hasta la altura de la cadera, alternando.", "Suelta la parte de atrás del muslo antes de saltar y correr.", "10 por pierna", 1, 0, ""],
+  [3, "Saltos cortos a una pierna", "Saltitos seguidos sobre una pierna y luego sobre la otra.", "Fuerza y elasticidad del tobillo en una pierna, base de la carrera.", "2 × 6 por pierna", 1, 1, ""],
+  [2, "Salto levantando las rodillas", "Saltar y subir las rodillas hacia la cintura, a una altura cómoda.", "Potencia vertical y rapidez para subir las rodillas.", "2 × 5", 1, 1, ""],
+  [9, "Plancha, sprint y plancha", "Plancha 3 segundos, levantarse, correr 3 metros y volver a plancha.", "Levantarse rápido y acelerar, con el tronco trabajando entre carreras.", "3 × 4", 1, 1, ""],
+  [11, "Estiramiento general", "Cuatro posturas de 30 segundos: cuádriceps, parte de atrás del muslo, pantorrillas y cadera.", "Devuelve su longitud a los músculos de las piernas tras la sesión.", "3 minutos", 1, 0, ""],
 ];
 
 // Saltos (contactos con el suelo) por serie cuando no se deducen de la dosis.

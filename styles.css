@@ -216,3 +216,6 @@ label { font-size: 0.9rem; color: var(--suave); display: inline-flex; align-item
   #hoja .bl { color: #555; font-size: 7.5pt; }
   #hoja tr { break-inside: avoid; }
 }
+
+.bateria { background: var(--marca-claro); border-radius: 8px; padding: 10px; margin-bottom: 10px; display: flex; gap: 8px 12px; flex-wrap: wrap; align-items: center; }
+.bateria .meta { flex-basis: 100%; margin: 0; }

@@ -101,6 +101,11 @@ const NIVELES = ["Principiante", "Intermedio", "Avanzado"];
 const LIMITES = { 1: { ok: 80, max: 100, altos: 1 }, 2: { ok: 100, max: 120, altos: 3 }, 3: { ok: 120, max: 140, altos: 4 } };
 const CLAVE = "powerugby-v1";
 
+function sesionesDeBateria(n) {
+  return BATERIAS[n].sesiones.map((s) => ({ dia: s.dia, enfasis: s.enfasis, items: s.items.map(([id, series]) => ({ id, series })) }));
+}
+const idsDeBateria = (n) => new Set(BATERIAS[n].sesiones.flatMap((s) => s.items.map(([id]) => id)));
+
 function estadoInicial() {
   return {
     vista: "semana",
@@ -112,12 +117,9 @@ function estadoInicial() {
     tope: 40,
     balonMax: 1,
     material: MATERIALES.slice(),
-    semana: [
-      { dia: 0, enfasis: 0, items: [] },
-      { dia: 2, enfasis: 1, items: [] },
-      { dia: 4, enfasis: 2, items: [] },
-    ],
-    filtro: { texto: "", bloque: "", nivel: "", impacto: "", material: "" },
+    bateria: 0,
+    semana: sesionesDeBateria(0),
+    filtro: { texto: "", bateria: "0", bloque: "", nivel: "", impacto: "", material: "" },
     abiertos: {},
   };
 }
@@ -126,7 +128,8 @@ let S = estadoInicial();
 try {
   const guardado = JSON.parse(localStorage.getItem(CLAVE));
   if (guardado && Array.isArray(guardado.semana)) {
-    S = Object.assign(estadoInicial(), guardado);
+    const base = estadoInicial();
+    S = Object.assign(base, guardado, { filtro: Object.assign(base.filtro, guardado.filtro, guardado.bateria === undefined ? { bateria: "0" } : {}) });
     S.semana.forEach((s) => {
       s.items = s.items.filter((it) => porId(it.id));
     });
@@ -212,8 +215,8 @@ function evaluarSesion(s) {
     avisos.push(["ambar", "Los estiramientos sostenidos van al final; antes del trabajo restan algo de potencia."]);
   }
   const fuerza = bloques.filter((b) => b === B.FUE).length;
-  if (fuerza < 2) {
-    avisos.push(["info", `Tiene ${fuerza} de los 2 ejercicios de fuerza de piernas acordados por sesión.`]);
+  if (fuerza < 1) {
+    avisos.push(["info", "No hay ningún ejercicio de fuerza de piernas."]);
   }
   if (!bloques.some((b) => POTENCIA.includes(b))) {
     avisos.push(["info", "No hay trabajo de potencia: ni saltos, ni arranques, ni lanzamientos."]);
@@ -279,16 +282,20 @@ function evaluarSemana() {
 
   // Cobertura de la semana
   const presentes = new Set(sesiones.flatMap((x) => x.s.items.map((it) => porId(it.id).bloque)));
-  const necesarios = [B.COO, B.S2, B.S1, B.ARR, B.FRE, B.FUE, B.TRO, B.CIR];
-  const faltan = necesarios.filter((b) => !presentes.has(b)).map((b) => BLOQUES[b].toLowerCase());
+  const grupos = [
+    ["saltos", [B.S2, B.S1]],
+    ["arranque o carrera corta", [B.ARR, B.FRE, B.CIR]],
+    ["fuerza de piernas", [B.FUE]],
+  ];
+  const faltan = grupos.filter(([, bs]) => !bs.some((b) => presentes.has(b))).map(([n]) => n);
   if (faltan.length) {
     avisos.push(["info", `En toda la semana no aparece: ${lista(faltan)}.`]);
   }
 
   // Fuerza de piernas semanal
   const seriesFuerza = sesiones.reduce((a, x) => a + x.s.items.filter((it) => porId(it.id).bloque === B.FUE).reduce((c, it) => c + it.series, 0), 0);
-  if (seriesFuerza < 4 * sesiones.length) {
-    avisos.push(["info", `Fuerza de piernas: ${seriesFuerza} series en la semana. Para fortalecer conviene llegar a unas ${4 * sesiones.length} o más.`]);
+  if (seriesFuerza < 2 * sesiones.length) {
+    avisos.push(["info", `Fuerza de piernas: ${seriesFuerza} series en la semana. Conviene llegar al menos a ${2 * sesiones.length}.`]);
   }
 
   // Variedad
@@ -472,7 +479,12 @@ function vistaSemana() {
         <button data-accion="copiar">Copiar como texto</button>
       </div>
     </div>`;
-  h += `<div class="controles">
+  h += `<div class="bateria">
+    <label>Batería <select data-cambio="bateria">${opciones(BATERIAS.map((b) => `${b.nombre} · ${b.semanas.toLowerCase()}`), S.bateria)}</select></label>
+    <button data-accion="cargar-bateria">Cargar sus sesiones</button>
+    <p class="meta">${esc(BATERIAS[S.bateria].nota)}</p>
+  </div>
+  <div class="controles">
     <label>Plantilla de semana <select data-cambio="plantilla-semana">${opciones(PLANTILLAS_SEMANA.map((p) => { const n = p.sesiones.filter(([i]) => plantillaConBalon(PLANTILLAS_SESION[i])).length; return `${p.nombre} · ${n ? n + " con balón" : "sin balón"}`; }), "", "Elegir…")}</select></label>
   </div>`;
   if (hay) {
@@ -554,18 +566,21 @@ function vistaSemana() {
 function vistaEnciclopedia() {
   const f = S.filtro;
   const txt = f.texto.trim().toLowerCase();
+  const enBateria = f.bateria === "" ? null : idsDeBateria(Number(f.bateria));
   const res = EJ.filter(
     (e) =>
+      (!enBateria || enBateria.has(e.id)) &&
       (f.bloque === "" || e.bloque === Number(f.bloque)) &&
       (f.nivel === "" || e.nivel === Number(f.nivel) + 1) &&
       (f.impacto === "" || e.impacto === Number(f.impacto)) &&
       (f.material === "" || (f.material === "0" ? e.material.length === 0 : e.material.includes(MATERIALES[Number(f.material) - 1]))) &&
       (!txt || (e.nombre + " " + e.pasos.join(" ") + " " + e.efecto).toLowerCase().includes(txt))
-  );
+  ).sort((a, b) => a.bloque - b.bloque || a.nivel - b.nivel);
   let h = `<section class="panel">
     <div class="fila-titulo"><h2>Enciclopedia</h2><span class="meta" id="cuenta">${res.length} de ${EJ.length} ejercicios</span></div>
     <div class="filtros">
       <input type="search" placeholder="Buscar por nombre o efecto" value="${esc(f.texto)}" data-filtro="texto" aria-label="Buscar">
+      <select data-filtro="bateria" aria-label="Batería">${opciones(BATERIAS.map((b) => `Solo ${b.nombre.toLowerCase()}`), f.bateria, "Toda la enciclopedia")}</select>
       <select data-filtro="bloque" aria-label="Bloque">${opciones(BLOQUES, f.bloque, "Todos los bloques")}</select>
       <select data-filtro="nivel" aria-label="Nivel">${opciones(["Nivel 1", "Nivel 2", "Nivel 3"], f.nivel, "Todos los niveles")}</select>
       <select data-filtro="impacto" aria-label="Impacto">${opciones(IMPACTOS.map((x) => "Impacto " + x.toLowerCase()), f.impacto, "Cualquier impacto")}</select>
@@ -796,6 +811,11 @@ document.addEventListener("click", (ev) => {
     if (S.semana.some((x) => x.items.length) && !confirm("Se reemplazan las sesiones actuales. ¿Continuar?")) return;
     generarSemana();
     S.abiertos = {};
+  } else if (a === "cargar-bateria") {
+    if (S.semana.some((x) => x.items.length) && !confirm("Se reemplazan las sesiones actuales por las de la batería. ¿Continuar?")) return;
+    S.semana = sesionesDeBateria(S.bateria);
+    S.filtro.bateria = String(S.bateria);
+    S.abiertos = {};
   } else if (a === "generar") {
     const usados = new Set(S.semana.filter((x) => x !== s).flatMap((x) => x.items.map((it) => it.id)));
     const otrasConBalon = S.semana.filter((x) => x !== s && usaBalon(x)).length;
@@ -891,7 +911,7 @@ document.addEventListener("change", (ev) => {
       }
       S.abiertos = {};
     } else if (c === "perfil") S.perfilActivo = Number(t.value);
-    else if (c === "tope" || c === "balonMax") S[c] = Number(t.value);
+    else if (c === "tope" || c === "balonMax" || c === "bateria") S[c] = Number(t.value);
     else S.semana[Number(t.dataset.s)][c] = Number(t.value);
     pintar();
   } else if (t.dataset.perfil) {
